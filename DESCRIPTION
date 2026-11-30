@@ -1,0 +1,16 @@
+Package: NBBttest
+Type: Package
+Title: Multiple negative binomial beta t-tests of multiple types of RNA-seq data 
+Version: 1.5.0
+Date: 2026-11-29
+Authors@R: person("Yuan-De", "Tan", email="tanyuande@gmail.com", role = c("aut","cre"))
+Maintainer: Yuan-De Tan <tanyuande@gmail.com>
+Description: Perform differential expression analysis in one or multiple count datasets from one or multiple types of high-throughput sequencing arrays at gene or sub-gene (isoform) level. Differences between two conditions are maximized but within conditions are minimized across all genes or all isoforms (alternative splicing sites and alternative polyadenylation sites, peaks in atac-seq or chip-seq, CRISPR screening genes, and genes in nanoString or GeoMxNGS. 'NBBttest' uses heatmaps (myheatmap,myheatmap2,pheatmap and complexHeatmap to visualize differential expressions of genes or isoforms and creates heatmap of differential expressions of genes in a specified pathway. 'NBBplot' can plot differentially expressed exons within a specified gene. The methods used in 'NBBttest' were new statistical methods developed from Tan and others (2015) <doi:10.1371/journal.pone.0123658>. The statistical methods are robust and very powerful in identifying genes or RNA isoforms differentially expressed between two given conditions in small samples.
+License: GPL-3
+Depends: R (>= 3.5.0)
+Imports: ggplot2 (>= 3.4.0), ComplexHeatmap, DESeq2, GGally, Rcpp, dendextend, gplots, gtools, ruv, colorRamp2, MatrixGenerics, matrixStats, RColorBrewer, SummarizedExperiment
+LazyLoad: yes
+LazyData: True
+biocViews: Sequencing, DifferentialExpression, MultipleComparison, ChIPseq, atac-seq, SAGE, GeneExpression, Transcription, AlternativeSplicing, Coverage, DifferentialSplicing, RNASeq
+NeedsCompilation: no
+RoxygenNote: 7.3.2
