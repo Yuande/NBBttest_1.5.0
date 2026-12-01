@@ -10,15 +10,6 @@ The NBBt-test models count data using a negative binomial distribution, $x \sim 
 
 We developed an iterative algorithm to optimally estimate the weight $w$ along with the shape parameters $\alpha$ and $\beta$. Using the resulting estimates ($\hat{\alpha}$ and $\hat{\beta}$), the method calculates $p$ based on its initial value and variance ($V$). Note that the initial value of $p$ varies depending on the specific type of RNA-seq data being analyzed.
 
-### Handling Small Sample Sizes
-RNA-seq datasets are frequently generated from experiments with small sample sizes—typically 3 to 6 replicates (or libraries) per condition. Because small sample sizes result in high variance and a high probability of gaps in the data (see **Figure 1**), the NBBt-test is specifically designed to account for these challenges.
-
-
-![image](https://user-images.githubusercontent.com/14003650/185705154-323cf284-fb98-49ac-9ee4-84c01cea82d2.png)
-
-Figure 1. Statistical effect of small samples
-The dataset was simulated from 10,000 experiments with two conditions randomly sampled from a negative binomial distribution NB(100, 50). a: variances distribution along mean. b: sorted variances along experiments. c: Probability of gap occurring between two datasets.
-
 To handle these two statistical effects, we introduce a variable called gene-wise or isoform-wise inflation-shrinkage variable: 
 
 where 
@@ -69,6 +60,17 @@ window.MathJax = {
 };
 
 where $\omega_\alpha$ is an averaged null $\rho$ under statistical significance $\alpha$, used as threshold for $\rho $. If $\rho > \omega_\alpha$, then $𝑡^\alpha > 𝑡$, meaning t-value is inflated. This case happens when there is significant difference between conditions. If $\rho < \omega_\alpha$, then $𝑡^\alpha < 𝑡$ , meaning t-value is shrunken. This case happens when there is no significant difference between two data. If $\rho =\omega_\alpha$, then $𝑡^\alpha = 𝑡$. This case occurs when sample size > 15. In current differential analysis of RNA-seq, NBBt-test has the lowest type I error rate and the best performance in small samples.
+
+### Handling Small Sample Sizes
+RNA-seq datasets are frequently generated from experiments with small sample sizes—typically 3 to 6 replicates (or libraries) per condition. Because small sample sizes result in high variance and a high probability of gaps in the data (see **Figure 1**), the NBBt-test is specifically designed to account for these challenges.
+
+
+![image](https://user-images.githubusercontent.com/14003650/185705154-323cf284-fb98-49ac-9ee4-84c01cea82d2.png)
+
+Figure 1. Statistical effect of small samples
+The dataset was simulated from 10,000 experiments with two conditions randomly sampled from a negative binomial distribution NB(100, 50). a: variances distribution along mean. b: sorted variances along experiments. c: Probability of gap occurring between two datasets.
+
+
 
 
 ## Install NBBttest
