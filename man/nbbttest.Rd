@@ -153,11 +153,11 @@ hth = 15, ctrw = 2, ctrc = 2)
 \references{
   Tan, YD., Guda, C. NBBt-test: a versatile method for differential analysis of 
   multiple types of RNA-seq data. \emph{Sci Rep}, \bold{12}, 12833 (2022). 
-  \url{https://doi.org/10.1038/s41598-022-15762-x}
+  \doi{10.1038/s41598-022-15762-x}
   \cr
   Love, M.I., Huber, W. & Anders, S. Moderated estimation of fold change and 
   dispersion for RNA-seq data with DESeq2. \emph{Genome Biol}, \emph{15}, 
-  550 (2014). \url{https://doi.org/10.1186/s13059-014-0550-8}
+  550 (2014). \doi{10.1186/s13059-014-0550-8}
   \cr
   Gu, Z. Complex Heatmap Visualization. \emph{iMeta}, 2022.
   \cr 

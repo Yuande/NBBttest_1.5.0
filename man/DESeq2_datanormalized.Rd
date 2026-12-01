@@ -37,7 +37,7 @@ output normalized data
 \references{
 Love, M.I., Huber, W., Anders, S. (2014) Moderated estimation of fold change 
 and dispersion for RNA-seq data with DESeq2. \emph{Genome Biology}, 15, 550. 
-\url{https://doi.org}
+\doi{10.1186/s13059-014-0550-8}
 }
 \author{
 Yuan-De Tan

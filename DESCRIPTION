@@ -1,11 +1,11 @@
 Package: NBBttest
 Type: Package
-Title: Multiple negative binomial beta t-tests of multiple types of RNA-seq data 
+Title: Multiple Negative Binomial Beta t-Tests of Multiple Types of RNA-Seq Data 
 Version: 1.5.0
 Date: 2026-11-29
 Authors@R: person("Yuan-De", "Tan", email="tanyuande@gmail.com", role = c("aut","cre"))
 Maintainer: Yuan-De Tan <tanyuande@gmail.com>
-Description: Perform differential expression analysis in one or multiple count datasets from one or multiple types of high-throughput sequencing arrays at gene or sub-gene (isoform) level. Differences between two conditions are maximized but within conditions are minimized across all genes or all isoforms (alternative splicing sites and alternative polyadenylation sites, peaks in atac-seq or chip-seq, CRISPR screening genes, and genes in nanoString or GeoMxNGS. 'NBBttest' uses heatmaps (myheatmap,myheatmap2,pheatmap and complexHeatmap to visualize differential expressions of genes or isoforms and creates heatmap of differential expressions of genes in a specified pathway. 'NBBplot' can plot differentially expressed exons within a specified gene. The methods used in 'NBBttest' were new statistical methods developed from Tan and others (2015) <doi:10.1371/journal.pone.0123658>. The statistical methods are robust and very powerful in identifying genes or RNA isoforms differentially expressed between two given conditions in small samples.
+Description: Performs differential expression analysis on one or multiple count datasets generated from high-throughput sequencing and related technologies, including RNA-seq, NanoString, ATAC-seq, ChIP-seq, and CRISPR screening, at the gene, transcript isoform, exon, or genomic peak level. The statistical methods are designed to maximize differences between two experimental conditions (groups) while minimizing variability within each condition across genes, transcript isoforms, or genomic peaks. 'NBBttest' provides visualization of differential expression patterns using heatmaps generated with 'heatmap.2', 'pheatmap', and 'ComplexHeatmap'. The companion function 'NBBplot' enables visualization of differentially expressed exons within a specified gene. The statistical methods implemented in 'NBBttest' were developed by Tan et al. (2015) <doi:10.1371/journal.pone.0123658> and are designed to provide robust and powerful detection of differentially expressed genes and transcript isoforms between two experimental conditions, particularly in studies with small sample sizes.
 License: GPL-3
 Depends: R (>= 3.5.0)
 Imports: ggplot2 (>= 3.4.0), ComplexHeatmap, DESeq2, GGally, Rcpp, dendextend, gplots, gtools, ruv, colorRamp2, MatrixGenerics, matrixStats, RColorBrewer, SummarizedExperiment
