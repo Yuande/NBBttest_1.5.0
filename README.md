@@ -10,56 +10,7 @@ The NBBt-test models count data using a negative binomial distribution, $x \sim 
 
 We developed an iterative algorithm to optimally estimate the weight $w$ along with the shape parameters $\alpha$ and $\beta$. Using the resulting estimates ($\hat{\alpha}$ and $\hat{\beta}$), the method calculates $p$ based on its initial value and variance ($V$). Note that the initial value of $p$ varies depending on the specific type of RNA-seq data being analyzed.
 
-To handle these two statistical effects, we introduce a variable called gene-wise or isoform-wise inflation-shrinkage variable: 
 
-where 
-
-$$\varphi_{gi}=max\left[\frac{min(X_{gAi})}{max(X_{gBi})},\frac{min(X_{gBi})}{max(X_{gAi})}\right]$$
-
-and
-
-$$\zeta_{gi}=\ln\left(1+\frac{\bar{X_{gi}}\sigma_{gi}^2+1}{\bar{X_{gAi}}\sigma_{gAi}^2+\bar{X_{gBi}}\sigma_{gBi}^2+1}\right)$$
- 
-
-where 
-
-$$\bar{X_{gi}}=\frac{1}{2}\left(\bar{X_{gAi}}+\bar{X_{gBi}}\right)$$
-
-
-and 
-
-$$\bar{X_{gki}}=\frac{1}{m_k}\sum_{j=1}^{m_k}x_{gkij}$$
-
-
-where k=1 for A and 2 for B. 
-
-$$\rho_{gi} > 1$$ 
-
-means that there is a gap between data A and B for isoform i within gene g, 
-
-$$\rho_{gi}<1$$
-
-means that there is an overlap between data A and B for isoform i within gene g. 
-
-Test for differential screens of the ith sgRNA targeting gene g using
-
-$$t_{gi}^\alpha=\frac{\rho_g}{\omega_\alpha}t_{gi}$$
-
-test for differential expression of the ith RNA isoform of gene g using 
-
-$$t_{gi}^\alpha=\frac{\rho_{gi}}{\omega_\alpha}t_{gi}$$
-
-test for differential expression or screen of gene g using
-
-$$t_{g}^\alpha=\frac{\rho_{g}}{\omega_\alpha}t_{g}$$
-
-window.MathJax = {
-  tex: {
-    inlineMath: [['$', '$'], ['\\(', '\\)']]
-  }
-};
-
-where $\omega_\alpha$ is an averaged null $\rho$ under statistical significance $\alpha$, used as threshold for $\rho $. If $\rho > \omega_\alpha$, then $𝑡^\alpha > 𝑡$, meaning t-value is inflated. This case happens when there is significant difference between conditions. If $\rho < \omega_\alpha$, then $𝑡^\alpha < 𝑡$ , meaning t-value is shrunken. This case happens when there is no significant difference between two data. If $\rho =\omega_\alpha$, then $𝑡^\alpha = 𝑡$. This case occurs when sample size > 15. In current differential analysis of RNA-seq, NBBt-test has the lowest type I error rate and the best performance in small samples.
 
 ### Handling Small Sample Sizes
 RNA-seq datasets are frequently generated from experiments with small sample sizes—typically 3 to 6 replicates (or libraries) per condition. Because small sample sizes result in high variance and a high probability of gaps in the data (see **Figure 1**), the NBBt-test is specifically designed to account for these challenges.
@@ -67,99 +18,632 @@ RNA-seq datasets are frequently generated from experiments with small sample siz
 
 ![image](https://user-images.githubusercontent.com/14003650/185705154-323cf284-fb98-49ac-9ee4-84c01cea82d2.png)
 
-Figure 1. Statistical effect of small samples
-The dataset was simulated from 10,000 experiments with two conditions randomly sampled from a negative binomial distribution NB(100, 50). a: variances distribution along mean. b: sorted variances along experiments. c: Probability of gap occurring between two datasets.
+**Figure 1. Statistical effects of small sample sizes.**  
+The dataset was simulated from 10,000 experiments with two conditions randomly sampled from a negative binomial distribution, $\text{NB}(100, 50)$. **(a)** Variance distribution along the mean. **(b)** Sorted variances across experiments. **(c)** Probability of a gap occurring between two datasets.
 
+### Inflation-Shrinkage Variable
+To handle high variance and data gaps in small samples, we introduce a gene-wise or isoform-wise inflation-shrinkage variable ($\rho_{gi}$):
 
+$$\rho_{gi} = \varphi_{gi} \cdot \zeta_{gi}$$
 
+where
 
-## Install NBBttest
-Three ways to install NBBttest.
-1. NBBttest can be installed from GitHub using devtools in R Console (Mac) or RGui(WIndows) or Rstudio:
-```
+$$\varphi_{gi} = \max\left[\frac{\min(X_{gAi})}{\max(X_{gBi})}, \frac{\min(X_{gBi})}{\max(X_{gAi})}\right]$$
+
+and
+
+$$\zeta_{gi} = \ln\left(1 + \frac{\bar{X}_{gi}\sigma_{gi}^2 + 1}{\bar{X}_{gAi}\sigma_{gAi}^2 + \bar{X}_{gBi}\sigma_{gBi}^2 + 1}\right)$$
+
+with the mean expressions defined as:
+
+$$\bar{X}_{gi} = \frac{1}{2}\left(\bar{X}_{gAi} + \bar{X}_{gBi}\right)$$
+
+$$\bar{X}_{gki} = \frac{1}{m_k}\sum_{j=1}^{m_k}x_{gkij}$$
+
+where $k = 1$ for condition $A$ and $k = 2$ for condition $B$. 
+
+* **$\rho_{gi} > 1$:** Indicates a gap between datasets $A$ and $B$ for isoform $i$ within gene $g$.
+* **$\rho_{gi} < 1$:** Indicates an overlap between datasets $A$ and $B$ for isoform $i$ within gene $g$.
+
+### Hypothesis Testing
+The NBBt-test calculates adjusted $t$-statistics depending on the level of analysis:
+
+* **Differential screens of the $i$-th sgRNA targeting gene $g$:**
+  $$t_{gi}^\alpha = \frac{\rho_g}{\omega_\alpha}t_{gi}$$
+
+* **Differential expression of the $i$-th RNA isoform of gene $g$:**
+  $$t_{gi}^\alpha = \frac{\rho_{gi}}{\omega_\alpha}t_{gi}$$
+
+* **Differential expression or screen of gene $g$:**
+  $$t_{g}^\alpha = \frac{\rho_{g}}{\omega_\alpha}t_{g}$$
+
+Here, $\omega_\alpha$ is the averaged null $\rho$ at significance level $\alpha$, acting as a threshold for $\rho$:
+
+* **Inflation ($\rho > \omega_\alpha \implies t^\alpha > t$):** The $t$-value is inflated, occurring when there is a significant difference between conditions.
+* **Shrinkage ($\rho < \omega_\alpha \implies t^\alpha < t$):** The $t$-value is shrunken, occurring when there is no significant difference between the two datasets.
+* **No Adjustment ($\rho = \omega_\alpha \implies t^\alpha = t$):** The $t$-value remains unchanged, which typically occurs when the sample size is greater than 15.
+
+Compared to current differential RNA-seq analysis methods, the NBBt-test achieves the lowest Type I error rate and superior performance in small-sample studies.
+
+## Installation
+
+You can install **NBBttest** using one of the following three methods:
+
+### 1. From GitHub (Development Version)
+You can install the package directly from GitHub using `devtools` in RStudio, R Console (Mac), or RGui (Windows):
+
+```r
 library(devtools)
+install_github("Yuande/NBBttest")
+```
 
-install_github("yuande/NBBttest")
-```
-2. Directly install NBBttest from R console(Mac) or RGui(window): 
-Click package on R console or RGui and choose install package, choose CRAN mirrors and click OK and find NBBttest and click it.
-3. Use R install.packages function to install NBBttest:
-```
+### 2. Via the R Menu (GUI)
+In R Console (Mac) or RGui (Windows):
+1. Click **Packages** in the top menu bar and select **Install package(s)...**
+2. Choose a **CRAN mirror** and click **OK**.
+3. Scroll down to find **NBBttest** and click **OK** to install.
+
+### 3. From CRAN via R Console
+Alternatively, install the package directly from CRAN using `install.packages()` (you may be prompted to select a CRAN mirror):
+
+```r
 install.packages("NBBttest")
 ```
-This way also needs to choose CRAM mirrors.
 
-```
+### Loading the Package
+Once installed, load the package into your R session with:
+
+```r
 library(NBBttest)
 ```
 
 ## Data Preparation
-When RNA-seq data have been produced from RNA sequecing experiments, user should first perform pipeline analysis of the RNA sequence read data and map RNA sequences to a reference genome. Currently many pipeline tools such as BWA, Bowtie2, tophat2, star and galaxy can be used to map and annotate RNA sequences on a reference genome. The pipeline analysis generates count matrix. The count matrix contains two parts: Annotation information and count data. Information may contain tagid (isoform_id or exon_id), geneid, gene name, chromosome, DNA strand, etc columns, depending on a pipeline tool that user used. Information columns are in the left side of the matrix. It has at least one column for geneid or tagid (isoformid). The count data contain two conditions each having several replicate libraries and must be in the right side. Here is an example:
-```
+
+Once raw RNA-seq reads are generated from sequencing experiments, you must first run an alignment and quantification pipeline (such as the popular [nf-core/rnaseq](https://nf-co.re) pipeline) to map reads to a reference genome and produce a count matrix.
+
+### Input Format Requirements
+The input count matrix must be structured into two distinct parts from left to right:
+
+1. **Annotation Information (Left Columns):** Metadata describing the genomic features. Depending on the upstream pipeline used, these columns may include `tagid` (e.g., `isoform_id` or `exon_id`), `geneid`, gene name, chromosome, and DNA strand. **At least one identifier column (`geneid` or `tagid`) is required.**
+2. **Count Data (Right Columns):** Raw read counts for two experimental conditions (groups), with multiple replicate libraries per condition. All count columns must be placed to the right of the annotation columns.
+
+### Example Dataset (`jkttcell`)
+The package includes a built-in example dataset, `jkttcell`, which contains read counts from a differential polyadenylation study in Jurkat T-cells comparing resting and stimulated states (aligned using BWA). It consists of **7 annotation columns** describing poly(A) sites on the left, followed by **10 count columns** on the right.
+
+You can load and inspect the dataset in R using:
+
+```r
 data(jkttcell)
 
-jkttcell[1:10,]
-```
-or using head to display the data jkttcell:
-```
+# View the first 10 rows
+jkttcell[1:10, ]
+
+# Or use head() to view the first 6 rows
 head(jkttcell)
 ```
-Data jkttcell is a matrix count dataset generated from RNA-seq data due to differential polyadenylation in Jurkat T-cell betweem resting and stimulating statuses using BWA. Data jkttcell contains 7 columns for information of poly(A) sites in the left side and 10 columns for count data.
+## Performance & Core Workflow
 
-## Check data quality
-Use QC to plot data of two replicates. The following code is an example to show plot of log2 data of replicates NS_A and NS_B in Jurkat T-cell RNA-seq data(jktcell):
+The latest version of **NBBttest** introduces a unified wrapper function, `nbbttest()`, designed to perform differential expression analysis across one or multiple count datasets from diverse high-throughput sequencing platforms at either the gene or sub-gene (isoform) level. 
+
+`nbbttest()` integrates an end-to-end analytical workflow that includes:
+* **Data Normalization:** Supports native library-size ratio scaling, **DESeq2** normalization, and $\log_2$ transformations.
+* **Quality Control:** Automated data quality checks via `QC`.
+* **Differential Testing:** Concurrent hypothesis testing across multiple distinct assay types—such as standard RNA-seq, ATAC-seq/ChIP-seq, alternative polyadenylation, CRISPR screens, and NanoString/GeoMx NGS platforms—powered by the underlying `mbetattest()` engine.
+* **Visualization:** Automated generation of clustered heatmaps.
+
+*(Note: If you prefer to run statistical modeling independently without the automated heatmap and QC pipelines, you can call `mbetattest()` directly.)*
+
+### Usage of `nbbttest()`
+
+```r
+nbbttest(
+  seq_count, nci, sample1, sample2, colors = "bluered", pcolor,
+  sides = "both", comparison, tree = "both", trmethod = "euclidean",
+  colclass = NULL, rowclass = NULL, annotation_row, annotation_col,
+  padjust_methods = "fdr", fdr = 0.05, heatmap, normal, levels,
+  path, filename, wth = 40, hth = 15, ctrw = 2, ctrc = 2
+)
 ```
+
+### Arguments
+
+* **`seq_count`**: A list of count data frames or matrices (up to five datasets).
+* **`nci`**: A vector or list of integers specifying the number of metadata annotation columns (e.g., gene ID, gene name, transcript ID) located to the left of the count columns.
+* **`sample1`**: A vector or list of sample sizes (replicate counts) for condition 1.
+* **`sample2`**: A vector or list of sample sizes (replicate counts) for condition 2.
+* **`colors`**: Character string specifying the color palette for `myheatmap` and `myheatmap2`. Eight palettes are available; defaults to `"bluered"`.
+* **`pcolor`**: Character vector specifying colors for `pheatmap` and `ComplexHeatmap` layouts (e.g., `pcolor = c("blue", "white", "red")`).
+* **`sides`**: Character string or list specifying $t$-test tails. Defaults to `"both"`.
+* **`comparison`**: A list containing the contrast groups to be evaluated across the datasets.
+* **`tree`**: Character string or list configuring dendrogram clustering trees in heatmaps. Defaults to `"both"`.
+* **`trmethod`**: Character string or list specifying the distance metric used for hierarchical clustering on rows and/or columns (e.g., `"euclidean"`).
+* **`colclass`**: A list of classes or factors specifying column annotations in `myheatmap` or `myheatmap2`.
+* **`rowclass`**: A list of classes or factors specifying row annotations in `myheatmap` or `myheatmap2`.
+* **`annotation_row`**: A list of data frames containing row annotation features.
+* **`annotation_col`**: A list of data frames containing column annotation features.
+* **`padjust_methods`**: Character string specifying the multiple-testing $p$-value adjustment method. Options include `"TX"` (Tan and Xue method), `"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`, `"BY"`, `"fdr"`, and `"none"`. Defaults to `"fdr"`.
+* **`fdr`**: Numeric cutoff indicating the false discovery rate threshold for significance testing. Defaults to `0.05`.
+* **`heatmap`**: Character vector or list specifying the visualization engines used to plot differentially expressed features. Options include:
+  * `"myheatmap"`: Displays expression values using row $z$-scores.
+  * `"myheatmap2"`: Displays expression values using row $n$-scores.
+  * `"pheatmap"`: Displays row $z$-scores alongside multi-track annotations.
+  * `"complexheatmap"`: Displays multi-panel heatmaps with extensive multi-dimensional annotations.
+* **`normal`**: Character vector or list specifying the normalization strategy. Options include `"yes"`, `"DESeq2"`, and `"log2"`:
+  * `"yes"`: Native library-size scaling calculated as:
+    $$y_{ij} = x_{ij} \frac{\bar{S}}{S_{j}}, \quad \text{where } S_{j} = \sum_{i=1}^{n} x_{ij} \text{ and } \bar{S} = \frac{1}{m} \sum_{j=1}^{m} S_{j}$$
+  * `"DESeq2"`: Normalizes counts using the **DESeq2** size-factor framework.
+  * `"log2"`: Applies a standard $\log_2$ transformation.
+* **`levels`**: A list of character vectors detailing the assay/structural level for each dataset (e.g., `c("RNA", "atac.gene", "polya.gene", "sgRNA.gene", "RNA")`).
+* **`path`**: Character string defining the output directory path where result tables and plots will be saved.
+* **`filename`**: A list of character strings specifying output filenames for result tables and plots.
+* **`wth`**: Numeric value specifying the width (in inches) for generated PDF graphics. Defaults to `40`.
+* **`hth`**: Numeric value specifying the height (in inches) for generated PDF graphics. Defaults to `15`.
+* **`ctrw`**: Integer specifying the number of row cluster splits in `pheatmap`. Defaults to `2`.
+* **`ctrc`**: Integer specifying the number of column cluster splits in `pheatmap`. Defaults to `2`.
+
+
+## Examples 
+```r
+if (!require("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+
+BiocManager::install("ComplexHeatmap")
+BiocManager::install("DESeq2")
+library(ComplexHeatmap)
+library(colorRamp2)
+library(ggplot2)
+library(gplots)
+library(GGally)
+library(DESeq2)
+if(!require(gplots)) install.packages("gplots")
+library(gplots)
+if(!require(dendextend)) install.packages("dendextend")
+library(dendextend)
+library(colorRamps)
+install.packages("colorRamps")
+
+library(RColorBrewer)
+library(colorRamp2)
+
+#####################################################################################################################
+
+                  RNA-seq count data
+
+######################################################################################################################
+
+data(RNA_data)
+comp1=c("miRaPDL1","EaPDL1")
+comp2=NULL
+comp3=NULL
+comp4=NULL
+comp5=NULL
+
+comparison<-list(comp1,comp2,comp3,comp4,comp5)
+RNA_sub <- RNA_data[1:30, ]
+seq_count<-list(RNA_sub,NA,NA,NA,NA)
+nci<-c(2, NA, NA, NA, NA)
+s1<-c(4,NA, NA, NA, NA)
+s2<-c(4,NA, NA, NA, NA)
+
+clclass1=rep(c("blue","red"),c(4,4))
+clclass2=rep(c("blue","red"),c(3,3))
+clclass3=rep(c("blue","red"),c(3,3))
+clclass4=rep(c("blue","red"),c(4,4))
+clclass5=rep(c("blue","red"),c(3,3))
+
+colclass<-list(clclass1,clclass2,clclass3,clclass4,clclass5)
+
+rwclass1=NULL
+rwclass2=NULL
+rwclass3=NULL
+rwclass4=NULL
+rwclass5=NULL
+rowclass<-list(rwclass1,rwclass2,rwclass3,rwclass4,rwclass5)
+
+
+pcol_ann1<-data.frame(condition=rep(c("miRaPDL1","EaPDL1"),c(4,4)),
+                   phenotype=rep(c("trement","normal"),c(4,4))
+                   )                   
+
+
+pcol_ann2<-NULL  
+pcol_ann3<-NULL 
+pcol_ann4<-NULL 
+pcol_ann5<-NULL   
+
+pann_col<-list(pcol_ann1,pcol_ann2,pcol_ann3,pcol_ann4,pcol_ann5)
+
+
+
+xcol_ann1 = HeatmapAnnotation(sample=rep(c("RNA_miRaPDL1","RNA_EaPDL1"),c(4,4)), 
+        phenotype=rep(c("trement","normal"),c(4,4)),
+        col = list(sample = c("RNA_miRaPDL1"="red", "RNA_EaPDL1" = "royalblue"),
+        phenotype=c("trement"="green","normal"="blue")),    
+        annotation_name_side = "left"
+                              )
+
+
+xcol_ann2 = NULL
+xcol_ann3 = NULL
+xcol_ann4 = NULL
+xcol_ann5 = NULL
+xann_col<-list(xcol_ann1,xcol_ann2,xcol_ann3,xcol_ann4,xcol_ann5)
+
+prow_ann1=NULL
+prow_ann2<-NULL
+prow_ann3=NULL
+prow_ann4<-NULL
+prow_ann5=NULL
+pann_row=list(prow_ann1,prow_ann2,prow_ann3,prow_ann4,prow_ann5)
+
+xrow_ann1=NULL
+xrow_ann2=NULL
+xrow_ann3=NULL
+xrow_ann4=NULL
+xrow_ann5=NULL
+
+xann_row=list(xrow_ann1,xrow_ann2,xrow_ann3,xrow_ann4,xrow_ann5)
+lv<-c("RNA",NA,NA,NA,NA)
+
+Normal<-rep("deseq2",5)
+
+f1le1<-"RNA_seq"
+f1le2<-NA
+f1le3<-NA
+f1le4<-NA
+f1le5<-NA
+
+file<-list(f1le1,f1le2,f1le3,f1le4,f1le5)
+
+myHeatmap<-rep("myheatmap",5)
+myHeatmap2<-rep("myheatmap2",5) 
+pHeatmap<-rep("pheatmap",5)
+xHeatmap<-rep("complexheatmap",5)
+
+pcolr=c("blue","white","red")
+colr="bluered"
+
+Path <- tempdir()
+
+
+nbbttest(seq_count=seq_count,
+nci=nci,
+sample1=s1,
+sample2=s2,
+colors=colr,
+pcolor=pcolr,
+sides="both",
+comparison=comparison,
+tree="both",
+colclass=colclass,
+rowclass=rowclass, 
+annotation_row=pann_row, 
+annotation_col=pann_col,
+padjust_methods="fdr",
+heatmap=pHeatmap,
+normal=Normal,
+levels=lv,
+path=Path,
+filename=file,
+wth= c(25,30),
+hth=c(30,45)
+)
+```
+
+```r
+#########################################################################################
+
+              All types of sequence data at RNA-seq level
+
+#########################################################################################
+
+data(RNA_data)
+data(atac_data)
 data(jkttcell)
-QC(dat=jkttcell, nci=7, S1=8, S2=9, method = "plot", log = "log", col = "blue", pch = 19)
-```
-Here "nci" is column number for data information, data begins with column 8 and ends with column 13. S1 is sample repicate1 and S2 is sample replicate2. Replicate1 is specified in column 8 and replicate2 is specified in column 9. "method" has two options: "plot" and "heatmap" and log also has two options: "none" and 
-"log". This code outputs plot:
-![image](https://user-images.githubusercontent.com/14003650/185797051-d296446b-2d46-426e-b921-076433a76d85.png)
+data(sgRNA)
+data(NanoString)
 
-Figure 2. QCplot of count data of two replicate libraries in no stimulated cells. Replicate libraries NS.A and NS.B have high correlation: All data dots follow on neighbor area of diagonal line.
+head(atac_data)
+dim(atac_data)
+head(jkttcell)
+dim(jkttcell)
+head(sgRNA)
+dim(sgRNA)
+head(Nanostring)
+dim(Nanostring)
+
+colr1=colorRampPalette((c("blue", "white", "red")))(50)
+
+colr="bluered"
+pcolr=c("blue","white","red")
+
+Path="D:/NBBttest_result2/All_types_data/"
+
+
+comp1=c("miRaPDL1","EaPDL1")
+comp2=c("Eiso","miRaPDL1")
+comp3=c("Jurk_NS","Jurk_48h")
+comp4=c("Low","High")
+comp5=c("control","combination")
+
+comparison<-list(comp1,comp2,comp3,comp4,comp5)
+
+
+seq_count<-list(RNA_data,atac_data,jkttcell,sgRNA,Nanostring)
+nci<-c(2,17,7,3,3)
+s1<-c(4,3,3,4,3)
+s2<-c(4,3,3,4,3)
+
+
+clclass1=rep(c("blue","red"),c(4,4))
+clclass2=rep(c("blue","red"),c(3,3))
+clclass3=rep(c("blue","red"),c(3,3))
+clclass4=rep(c("blue","red"),c(4,4))
+clclass5=rep(c("blue","red"),c(3,3))
+
+colclass<-list(clclass1,clclass2,clclass3,clclass4,clclass5)
+
+rwclass1=NULL
+rwclass2="Annotation"
+rwclass3="anno"
+rwclass4="class"
+rwclass5=NULL
+rowclass<-list(rwclass1,rwclass2,rwclass3,rwclass4,rwclass5)
+#########################################################################
+
+        column annotations in pheatmap
+
+#########################################################################
+pcol_ann1<-data.frame(condition=rep(c("miRaPDL1","EaPDL1"),c(4,4)),
+                   phenotype=rep(c("trement","normal"),c(4,4))
+                   )                   
+
+
+pcol_ann2<-data.frame(condition=rep(c("Eiso","miRaPDL1"),c(3,3)),
+                   phenotype=rep(c("trement","normal"),c(3,3))
+                   )   
+
+pcol_ann3<-data.frame(condition=rep(c("Jurk.NS","Jurk.48h"),c(3,3)),
+                   phenotype=rep(c("normal","treatment"),c(3,3))
+                   )  
+
+
+pcol_ann4<-data.frame(group=rep(c("Low","High"),c(4,4)),
+                   phenotype=rep(c("trement","normal"),c(4,4))
+                   ) 
+
+pcol_ann5<-data.frame(group=rep(c("control","combination"),c(3,3)),
+                   phenotype=rep(c("normal","treatment"),c(3,3))
+                   )    
+
+pann_col<-list(pcol_ann1,pcol_ann2,pcol_ann3,pcol_ann4,pcol_ann5)
+
+#########################################################################
+
+        column annotations in complexheatmap
+
+#########################################################################
+xcol_ann1 = HeatmapAnnotation(sample=rep(c("RNA_miRaPDL1","RNA_EaPDL1"),c(4,4)), 
+                              phenotype=rep(c("trement","normal"),c(4,4)),
+                              col = list(sample = c("RNA_miRaPDL1"="red", "RNA_EaPDL1" = "royalblue"),
+                              phenotype=c("trement"="green","normal"="blue")),    
+                               annotation_name_side = "left"
+                              )
+
+
+xcol_ann2 = HeatmapAnnotation(sample=rep(c("atac_Eiso","atac_miRaPDL1"),c(3,3)), 
+                               phenotype=rep(c("trement","normal"),c(3,3)),
+                               col = list(sample = c("atac_Eiso"="red", "atac_miRaPDL1" = "royalblue"),
+                               phenotype=c("trement"="green","normal"="blue")),    
+                               annotation_name_side = "left"
+                              )
+
+xcol_ann3 = HeatmapAnnotation(condition=rep(c("RNA2_Jurk.NS","RNA2_Jurk.48h"),c(3,3)), 
+                            phenotype=rep(c("normal","trement"),c(3,3)),
+                           col = list(condition = c("RNA2_Jurk.NS"="red", "RNA2_Jurk.48h" = "royalblue"),
+                             phenotype=c("normal"="green","trement"="blue")),    
+                               annotation_name_side = "left"
+                              )
+
+
+xcol_ann4 = HeatmapAnnotation(sample=rep(c("sgRNA_Low","sgRNA_High"),c(4,4)), 
+                            phenotype=rep(c("trement","normal"),c(4,4)),
+                           col = list(sample = c("sgRNA_Low"="red", "sgRNA_High" = "royalblue"),
+                                     phenotype=c("trement"="green","normal"="blue")),    
+                               annotation_name_side = "left"
+                              )
+
+
+xcol_ann5 = HeatmapAnnotation(sample=rep(c("NS_control","NS_combination"),c(3,3)), 
+                            phenotype=rep(c("normal","treatment"),c(3,3)),
+                           col = list(sample = c("NS_control"="red", "NS_combination" = "royalblue"),
+                                     phenotype=c("normal"="green","treatment"="blue")),    
+                               annotation_name_side = "left"
+                              )
+
+xann_col<-list(xcol_ann1,xcol_ann2,xcol_ann3,xcol_ann4,xcol_ann5)
+
+#####################################################################################################
+
+          row annotation in pheatmap
+
+#####################################################################################################
+
+prow_ann1=NULL
+prow_ann2<-c("Annotation","GeneType")
+prow_ann3=NULL
+prow_ann4<-"class"
+prow_ann5="Code_Class"
+pann_row=list(prow_ann1,prow_ann2,prow_ann3,prow_ann4,prow_ann5)
+
+#####################################################################################################
+
+          row annotation in complexheatmap
+
+#####################################################################################################
+
+xrow_ann1=NULL
+xrow_ann2=list(class=list(c("Annotation","GeneType"),c("X1:anno","X2:GeneType")),phenotype=c("Distance_to_TSS","Length"))
+xrow_ann3=list(class=list("anno","X1:Annotation"),phenotype=NULL)
+xrow_ann4=list(class=list("class","X1:class"),phenotype=NULL)
+xrow_ann5=list(class=list("Code_Class","X1:Code_Class"),phenotype=NULL)
+
+
+xann_row=list(xrow_ann1,xrow_ann2,xrow_ann3,xrow_ann4,xrow_ann5)
+
+
+lv<-c("RNA","atacseq","polya","sgRNA","RNA")
+
+myHeatmap1<-re("myheatmap",5)
+
+myHeatmap2<-rep("myheatmap2",5) 
+pHeatmap<-rep("pheatmap",5)
+
+xHeatmap<-rep("complexheatmap",5)
+
+Normal<-rep("deseq2",5)
+
+f1le1<-"RNA_seq"
+f1le2<-"atac_seq_isoform"
+f1le3<-"RNA_seq_inform"
+f1le4<-"CRISPR_seq"
+f1le5<-"NanoString"
+
+file<-list(f1le1,f1le2,f1le3,f1le4,f1le5)
+
+nbbttest(seq_count=seq_count,
+nci=nci,
+sample1=s1,
+sample2=s2,
+colors=colr,
+pcolor=pcolr,
+sides="both",
+comparison=comparison,
+tree="both",
+colclass=colclass,
+rowclass=rowclass, 
+annotation_row=xann_row,
+annotation_col=xann_col,
+padjust_methods="fdr",
+heatmap=xHeatmap,
+normal=Normal,
+levels=lv,
+path=Path,
+fname=file,
+wth= c(25,30),
+hth=c(30,45)
+)
 
 ```
-QC(dat=jkttcell, nci=7, method = "heatmap", log = "log")}
-```
-This code outputs heatmap of correlation efficients between replicates:
-![image](https://user-images.githubusercontent.com/14003650/185797319-3f6fd78d-0001-4811-bdc3-87215d3b7750.png)
+#########################################################################################
 
-Figure 3. Heatmap for correlation coefficients between replicate libraries. NS.A, NS.B, and NS.C are replicate libraries in no stimulated cells and 48h.A, 48h.B and 48h.C are replicate libraries 48h stimulated cells.
+             All types of sequence data at gene level
+             
+#########################################################################################
 
-## Perform differential analysis
-NBBttest has mbetattest function. This function performs differential expression of genes(RNA), differential splicing of RNA-isoforms, differential adenylation of RNA-isoforms (poly(A)), differential CRISPR screening.
-```
-data(jkttcell) 
-res<-mbetattest(X=jkttcell, nci=7, na=3, nb=3, alpha=0.05, norm="yes", side="both", level="isoform", padjust_methods="fdr")
-}
-```
-Here X is an object of NBBttest, that is, cout data, "nci" is number of columns for data information such as gene_id, gene name, exon_id or isoform_id or tag_id, chrosomome,annotation, strand etc. "na" and "nb" are numbers of replicates or libraries in conditions A and B, respectively. "alpha" is significance level, the default is 0.05. "norm" indicates whether data are normalized or not. "side" indicates one-side t-test or two-side t-test. "side" has three options: "both", "up" and "down". If side="up", then p-value is given with t-test in the left tail. If side="down", p-value is given with t-test in right tail. If side ="both", p-value is given with t-test in two sides. "level" has 6 options: "isoform", "sgRNA", "RNA", "splicing.gene", "polyA.gene", and "CRISPR.gene". If user's data come from poly(A) RNA-seq or splicing RNA-seq in which gene has multiple RNA isoform and wants differential splicing or differential adenylation, then user can set level="isoform". If user's data are CRISPR RNA-seq data or small hairpin RNA-seq (shRNA-seq), then user can set level="sgRNA". "splicing.gene", "polyA.gene", and "CRISPR.gene" are options for differential expression at gene level for data from splicing RNA-seq, poly(A) RNA-seq and CRISPR RNA-seq,respectively. If user's data are RNA data where each gene has one RNA isoform, then user can set level="RNA". 
 
-```
-exonskip<-read.table("merge_graphs_exon_skip_C3_count.txt", header=T)
-dim(exonskip)
-res<-mbetattest(X=exonskip,nci=10,na=11,nb=10,alpha=0.05, norm="yes",side="both", level="splicing.gene")
-```
-```
-exonskp<-read.table("merge_graphs_exon_skip_C3_count.txt", header=T)
-dim(exonskp)
-exonskp[1:10,1:10]
-res<-mbetattest(X=exonskp,nci=10,na=15,nb=32,alpha=0.05, norm="yes", side="both", level="isoform")
+```r
+library(ComplexHeatmap)
+library(pheatmap)
+library(heatmap.2)
+
+data(RNA_data)
+data(atac_data)
+data(jkttcell)
+data(sgRNA)
+data(NanoString)
+
+jkttcell2 <- jkttcell[1:100, ]
+Path <- tempdir()
+
+comp1 <- c("miRaPDL1", "EaPDL1")
+comp2 <- c("Eiso", "miRaPDL1")
+comp3 <- c("Jurk_NS", "Jurk_48h")
+comp4 <- c("Low", "High")
+comp5 <- c("control", "combination")
+comparison <- list(comp1, comp2, comp3, comp4, comp5)
+
+seq_count <- list(RNA_data, atac_data, jkttcell2, sgRNA, NanoString)
+nci <- c(2, 17, 7, 3, 3)
+sample1 <- c(4, 3, 3, 4, 3)
+sample2 <- c(4, 3, 3, 4, 3)
+
+clclass1 <- rep(c("blue", "red"), c(4, 4))
+clclass2 <- rep(c("blue", "red"), c(3, 3))
+clclass3 <- rep(c("blue", "red"), c(3, 3))
+clclass4 <- rep(c("blue", "red"), c(4, 4))
+clclass5 <- rep(c("blue", "red"), c(3, 3))
+colclass <- list(clclass1, clclass2, clclass3, clclass4, clclass5)
+
+rwclass1 <- NULL
+rwclass2 <- "Annotation"
+rwclass3 <- "anno"
+rwclass4 <- "class"
+rwclass5 <- NULL
+rowclass <- list(rwclass1, rwclass2, rwclass3, rwclass4, rwclass5)
+
+pcol_ann1 <- data.frame(condition = rep(c("miRaPDL1", "EaPDL1"), c(4, 4)),
+                        phenotype = rep(c("treatment", "normal"), c(4, 4)))                   
+pcol_ann2 <- data.frame(condition = rep(c("Eiso", "miRaPDL1"), c(3, 3)),
+                        phenotype = rep(c("treatment", "normal"), c(3, 3)))   
+pcol_ann3 <- data.frame(condition = rep(c("Jurk.NS", "Jurk.48h"), c(3, 3)),
+                        phenotype = rep(c("normal", "treatment"), c(3, 3)))  
+pcol_ann4 <- data.frame(group = rep(c("Low", "High"), c(4, 4)),
+                        phenotype = rep(c("treatment", "normal"), c(4, 4))) 
+pcol_ann5 <- data.frame(sample = rep(c("NS_control", "NS_combination"), c(3,3)),
+                        phenotype = rep(c("normal", "treatment"), c(3, 3)))
+annotation_col <- list(pcol_ann1, pcol_ann2, pcol_ann3, pcol_ann4, pcol_ann5)
+
+# Setup empty/NULL row annotations for the 5 datasets
+ann_row <- list(NULL, NULL, NULL, NULL, NULL)
+
+Path <- tempdir() # Safe path for package example testing execution
+
+lv <- c("RNA", "atac.gene", "polya.gene", "sgRNA.gene", "RNA")
+
+myHeatmap  <- rep("myheatmap", 5)
+myHeatmap2 <- rep("myheatmap2", 5)
+pHeatmap   <- rep("pheatmap", 5)
+xHeatmap   <- rep("complexheatmap", 5)
+
+file1 <- "RNA_seq"
+file2 <- "atac_seq_gene"
+file3 <- "RNA_seq_gene"
+file4 <- "CRISPR_seq_gene"
+file5 <- "NanoString"
+fname <- list(file1, file2, file3, file4, file5)
+
+Normal <- rep("DESeq2", 5)
+pcolor <- c("blue", "white", "red")
+
+# Main wrapper function execution showcase
+nbbttest(
+  seq_count = seq_count,
+  nci = nci,
+  sample1 = sample1,
+  sample2 = sample2,
+  colors = "bluered",
+  pcolor = pcolor,
+  sides = "both",
+  comparison = comparison,
+  tree = "both",
+  colclass = colclass,
+  rowclass = rowclass, 
+  annotation_row = ann_row, 
+  annotation_col = annotation_col,
+  padjust_methods = "fdr",
+  heatmap = pHeatmap,
+  normal = Normal,
+  levels = lv,
+  path = Path,
+  filename = fname,
+  wth = 25,
+  hth = 30
+)
 ```
 
-```
-setwd("/Volumes/WD2/Band_data/Band_data_results/spladder_results/DDX39_GRCh38_93_gff3_result/")
-DDX39.mutek<-read.table("merge_graphs_mutex_exons_C3_count.txt",header=T)
-DDX39.mutek.isof<-mbetattest(X=DDX39.mutek, nci=12, na=3, nb=3, alpha=0.05, norm="yes",side="both", level="isoform")
-
-```
 ## Annotation
-Alternative splicing is detected in any element of 3'UTR, 5'UTR, exons and introns within a gene 
-using RNA-seq data where RNA reads are mapped to a reference genome. As an example for annotation, 
-the RNA-seq reads derived from human samples can be mapped onto human genome reference (GRCh38) 
-using different methods, for example, HTSeq, spladder, rMAT, cufflinks, etc. These methods can detect 
-alternative splicing sites within genes. However, none of these methods does gene annotation for users. 
-Our NBBttest offers a R function for annotating genes with exons or isoforms.
+Alternative splicing is detected in any element of 3'UTR, 5'UTR, exons and introns within a gene using RNA-seq data where RNA reads are mapped to a reference genome. As an example for annotation, the RNA-seq reads derived from human samples can be mapped onto human genome reference (GRCh38) using different methods, for example, HTSeq, spladder, rMAT, cufflinks, etc. These methods can detect alternative splicing sites within genes. However, none of these methods does gene annotation for users. Our NBBttest offers a R function for annotating genes with exons or isoforms.
 ```
 data(DDX39_100)
 data(gtfa)
@@ -167,59 +651,23 @@ DDX39_30<-annotat(infile=DDX39_100,mfile=gtfa,type="gene")
 ```
 ## Heatmap for differential expression or differential splicing or differential CRISPR screening
 
-NBBttest has two heatmap functions: myheatmap and myheatmap2. The myheatmap uses z-score to normalize data and uses heatmap.2 to visualize differential expression of genes or isoforms detected. The myheatmap2 uses n-score to normalize the data and uses heatmap.2 to visualize differential expression of genes or isoforms detected by NBBttest.
-```
-data(result)
-colclass=c("1","1","1","2","2","2")
-oldpar <- par(no.readonly =TRUE)
-par(mar=c(7.5,5.5,3.5,1.2))
-par(oma=c(3,1,1,3))
-myheatmap (dat=result, IDcol=1, nci=7, r=6, r1=3,r2=3, colrs="terrain.colors", rowBarColor=NULL, 
-colBarColor=colclass, labrow="no", labcol="yes", rsort="yes", adjrow=c(0.3, 0.0 ), adjcol = c(1, 1) , maptitle="My heatmap")
-```
-"dat" is result outputted by mbetattest and contain data information columns(in this example, data information column =7), data columns(r, r1 and r2)  and t-test result column. The t-test result columns must have "selection" or "select" column that lists "1" for DE genes (or DE isoforms) or "0" for no differentially expressed genes or isoforms. This code outputs the following heatmap plot:
+nbbttest provides four tools for making heatmaps: **myheatmap**, **myheatmap2**, **pheatmap** and **complexheatmap**. 
+
+* **`myheatmap`** uses z-score to normalize data and uses heatmap.2 to visualize differential expression of genes or isoforms detected. The myheatmap2 uses n-score to normalize the data and uses heatmap.2 to visualize differential expression of genes or isoforms detected by **mbetattest**.
+
 ![image](https://user-images.githubusercontent.com/14003650/185808658-ccad6681-be28-4f70-ae39-7c5b44fc4693.png)
 
 Figure 4. Heatmap made with z-score for differential expressions of pol(A) RNA isoforms between stimulated and no stimulated cells.
 
-The myheatmap2 uses selection to choose genes or isoforms in the data and then uses n-scale to normalize the selected data. Different from z-score, n-score does not follow standard normal distribution with mean = 0 and 
-variance =1 for all rows but it has the same largest count in all rows and shows multiple colors for numeric 
-difference between two conditions. The myheatmap2  has multiple options to select map color, distance, cluster 
-and x-lab and y-lab angles. It can be able to display multiple datasets in two ways: if multiple 
-datasets have the same row names or features, the these datasets are put onto the different columns separated 
-with empty column named with dataset names. If multiple datasets have the same column names of the datasets, 
-then put them on different rows saparated with empty rows named with dataset names or whatever names user 
-specifies.  
+* **`myheatmap2`** uses selection to choose genes or isoforms in the data and then uses n-scale to normalize the selected data. Different from z-score, n-score does not follow standard normal distribution with mean = 0 and variance =1 for all rows but it has the same largest count in all rows and shows multiple colors for numeric difference between two conditions. The myheatmap2 has multiple options to select map color, distance, cluster and x-lab and y-lab angles. It can be able to display multiple datasets in two ways: if multiple datasets have the same row names or features, these datasets are put onto the different columns separated with empty column named with dataset names. If multiple datasets have the same column names of the datasets, 
+then put them on different rows saparated with empty rows named with dataset names or whatever names user specifies.  
 
-```
-data(result)
-colclass=c("1","1","1","2","2","2")
-oldpar <- par(no.readonly =TRUE)
-par(mar=c(7.5,5.5,3.5,1.2))
-par(oma=c(3,1,1,3))
-myheatmap2(dat=result, IDcol=1, nci=7, r=6, colrs="bluered", rwcex=1.8, clcex=1.8, x=10, tree="both", method="euclidean", ky=1.5, rowBarColor=NULL,  colBarColor=colclass, labrow="no", labcol="yes", adjrow=c(0.2, 0.0 ), adjcol = c(1, 1) , rwangle=0, clangle=30, maptitle="My heatmap2",keyvalue="count")
-```
 ![image](https://user-images.githubusercontent.com/14003650/185811378-9af27083-16ef-4a47-937a-4af62d309caa.png)
 
 Figure 5. Heatmap made with n-score for differential expressions of pol(A) RNA isoforms between stimulated and no stimulated cells.
 
-NBBttest also provides pathwayHeatmap. The pathwayHeatmap function is used to show differential expressions 
-of pathways or functions between conditions. These pathways or functions were detected by function 
-annotation or gene ontology methods such as David function analysis tools or Ingenuity pathway analysis or Metascape. The p-values for DE genes are used as weights for expression value across genes in a pathway or a function. The pathwayHeatmap function needs two datasets: count dataset and pathway dataset. The count dataset contain gene column, count data columns and p-value column. The pathway dataset contain pathway column and gene columns.
-
-```
-data(upGAm)
-data(pathwy.A.up)
-pathwayup<-pathwy.A.up
-colclass=c("1","1","1","1","2","2","2","2","2","2")
-par(mar=c(7.5,5.5,3.5,3))
-par(oma=c(3,1,1,10))
-pathwayHeatmap(dat=upGAm,pathway=pathwayup,nci=1,r1=4,r2=6,colclass=colclass,rowclass=NULL,colrs="greenred",maptitle="pathway up-expression in Group A")
-```
-
-![image](https://user-images.githubusercontent.com/14003650/185812122-007f8a93-3d13-4400-b0ee-cd9e4eb54364.png)
-
-Figure 6. Heatmap for pathways.
+* **`pheatmap`** provides column and/or row annotation for heatmap. Column annotation annotates conditions for samples. Row annotation annotates some groups for genes or informs.
+   
 
 ## NBBplot
 NBBttest provides NBBplot to display map and expression counts of exons within a specified gene across replicates in two conditions.
