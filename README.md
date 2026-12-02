@@ -668,6 +668,10 @@ Figure 5. Heatmap made with n-score for differential expressions of pol(A) RNA i
 
 * **`pheatmap`** provides column and/or row annotation for heatmap. Column annotation annotates conditions for samples. Row annotation annotates some groups for genes or informs.
    
+<img width="1400" height="1400" alt="RNA_seq2_new_AP+HS_Control_NBBttest_pheatmap" src="https://github.com/user-attachments/assets/8ebf1fff-079a-4a60-b95f-74dffae319e3" />
+* **`complexheatmap`** provide more complex column and row annotations for heatmap:
+  <img width="5000" height="6000" alt="atac_seq_isoform_Eiso_miRaPDL1_atacseq_NBBttest_ComplexHeatmap" src="https://github.com/user-attachments/assets/146d694f-9b2b-4772-b6e7-04109d835527" />
+
 
 ## NBBplot
 NBBttest provides NBBplot to display map and expression counts of exons within a specified gene across replicates in two conditions.
