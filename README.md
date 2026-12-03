@@ -1,7 +1,7 @@
 # NBBttest
 ## Introduction
 
- **NBBttest** is an R package that implements the negative binomial beta t-test (**NBBt-test**), a statistical method for differential expression analysis across multiple types of RNA-seq data.
+ **NBBttest** is an R package that implements the negative binomial beta t-test (**NBBt-test**), a statistical method for differential expression analysis of multiple types of RNA-seq data.
 
 ### Statistical Model
 The NBBt-test models count data using a negative binomial distribution, $x \sim \text{NB}(p, r)$, where:
@@ -13,7 +13,7 @@ We developed an iterative algorithm to optimally estimate the weight $w$ along w
 
 
 ### Handling Small Sample Sizes
-RNA-seq datasets are frequently generated from experiments with small sample sizes—typically 3 to 6 replicates (or libraries) per condition. Because small sample sizes result in high variance and a high probability of gaps in the data (see **Figure 1**), the NBBt-test is specifically designed to account for these challenges.
+RNA-seq datasets are frequently generated from experiments with small samples—typically 3 to 6 replicates (or libraries) per condition. Because small sample sizes result in high variance and a high probability of gaps in the data (see **Figure 1**), the NBBt-test is specifically designed to account for these challenges.
 
 
 ![image](https://user-images.githubusercontent.com/14003650/185705154-323cf284-fb98-49ac-9ee4-84c01cea82d2.png)
@@ -123,14 +123,35 @@ head(jkttcell)
 ```
 ## Performance & Core Workflow
 
-The latest version of **NBBttest** introduces a unified wrapper function, `nbbttest()`, designed to perform differential expression analysis across one or multiple count datasets from diverse high-throughput sequencing platforms at either the gene or sub-gene (isoform) level. 
-
 `nbbttest()` integrates an end-to-end analytical workflow that includes:
-* **Data Normalization:** Supports native library-size ratio scaling, **DESeq2** normalization, and $\log_2$ transformations.
-* **Quality Control:** Automated data quality checks via `QC`.
+
+* **Data Normalization:** Supports native library-size ratio scaling, **DESeq2** normalization, and $\log_2$ transformations. In addition, we also use native library-size normalization to normalize data across samples. 
+
+When using native library-size scaling (`normal = "yes"`), count data normalized by DESeq2 are re-normalized as:
+
+$$
+y_{ij} = x_{ij}\frac{\bar{x}}{X_j}
+$$
+
+where $X_j$ is the total read count (library size) for sample $j$, and $\bar{x}$ is the mean library size across all $m$ samples:
+
+$$
+X_j = \sum_{i=1}^{N} x_{ij}, \qquad \bar{x} = \frac{1}{m} \sum_{j=1}^{m} X_j
+$$
+
+This scaling ensures that all samples have an identical total library size ($\bar{x}$):
+
+$$
+Y_j = \sum_{i=1}^{N} y_{ij} = \sum_{i=1}^{N} x_{ij}\frac{\bar{x}}{X_j} = X_j\frac{\bar{x}}{X_j} = \bar{x}
+$$
+
+Equalizing library sizes across replicates is critical so that gene- and isoform-level expression comparisons between two conditions are evaluated on the same scale.
+
+
+* **Quality Control:** Automated data quality checks via `QC`function. `QC`function would output (1) two-way scatter plots of counts or log2 counts of two samples, (2) heatmap for correlation coefficients between conditions or groups (3) PCA plot. 
 * **Differential Testing:** Concurrent hypothesis testing across multiple distinct assay types—such as standard RNA-seq, ATAC-seq/ChIP-seq, alternative polyadenylation, CRISPR screens, and NanoString/GeoMx NGS platforms—powered by the underlying `mbetattest()` engine.
 * **Visualization:** Automated generation of clustered heatmaps.
-
+* **result:** **nbbttest** would output a csv table where left columns save annotation information including gene symbol (or gene_id), isoform id or exome id, chromosome, strand. Medden collumns save normalized data and rigth columns save statistical results including t-value, $\rho$, p-value, adjust pavalue, w(weight), log2FC.  
 *(Note: If you prefer to run statistical modeling independently without the automated heatmap and QC pipelines, you can call `mbetattest()` directly.)*
 
 ### Usage of `nbbttest()`
