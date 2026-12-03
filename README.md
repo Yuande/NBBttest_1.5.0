@@ -145,13 +145,13 @@ $$
 Y_j = \sum_{i=1}^{N} y_{ij} = \sum_{i=1}^{N} x_{ij}\frac{\bar{x}}{X_j} = X_j\frac{\bar{x}}{X_j} = \bar{x}
 $$
 
-Equalizing library sizes across replicates is critical so that gene- and isoform-level expression comparisons between two conditions are evaluated on the same scale.
+Equalizing library sizes across replicates are critical so that gene- and isoform-level expression comparisons between two conditions are evaluated on the same scale and hence differentially expressed genes or isoforms detected between conditions are really true.
 
 
-* **Quality Control:** Automated data quality checks via `QC`function. `QC`function would output (1) two-way scatter plots of counts or log2 counts of two samples, (2) heatmap for correlation coefficients between conditions or groups (3) PCA plot. 
+* **Quality Control:** Automated data quality checks via `QC`function. `QC`function would output (1) two-way scatter plots of counts or log2 counts of two samples, (2) heatmap for correlation coefficients between conditions or groups (3) PCA plot and are saved in a given physical path. 
 * **Differential Testing:** Concurrent hypothesis testing across multiple distinct assay types—such as standard RNA-seq, ATAC-seq/ChIP-seq, alternative polyadenylation, CRISPR screens, and NanoString/GeoMx NGS platforms—powered by the underlying `mbetattest()` engine.
-* **Visualization:** Automated generation of clustered heatmaps.
-* **result:** **nbbttest** would output a csv table where left columns save annotation information including gene symbol (or gene_id), isoform id or exome id, chromosome, strand. Medden collumns save normalized data and rigth columns save statistical results including t-value, $\rho$, p-value, adjust pavalue, w(weight), log2FC.  
+* **Visualization:** Automatically generate clustered heatmaps and are saved in a given physical path.
+* **result:** **nbbttest** would output a csv table in a given physical path. This table shows three sets of columns: left set of columns saves annotation information including gene symbol (or gene_id), isoform id or exome id, chromosome, strand, depending on RNA-seq data type. Midden set of columns saves normalized dataset and right set of columns saves statistical results including t-value, $\rho$, p-value, adjust p-value, w(weight), log2FC.  
 *(Note: If you prefer to run statistical modeling independently without the automated heatmap and QC pipelines, you can call `mbetattest()` directly.)*
 
 ### Usage of `nbbttest()`
@@ -664,41 +664,70 @@ nbbttest(
 ```
 
 ## Annotation
-Alternative splicing is detected in any element of 3'UTR, 5'UTR, exons and introns within a gene using RNA-seq data where RNA reads are mapped to a reference genome. As an example for annotation, the RNA-seq reads derived from human samples can be mapped onto human genome reference (GRCh38) using different methods, for example, HTSeq, spladder, rMAT, cufflinks, etc. These methods can detect alternative splicing sites within genes. However, none of these methods does gene annotation for users. Our NBBttest offers a R function for annotating genes with exons or isoforms.
-```
+
+Alternative splicing can occur across 3' UTRs, 5' UTRs, exons, and introns within a gene when RNA-seq reads are mapped to a reference genome. For example, reads from human samples aligned to the human reference genome (`GRCh38`) using tools such as **HTSeq**, **SplAdder**, **rMATS**, or **Cufflinks** identify alternative splicing events, but often do not map these features back to gene annotations automatically. 
+
+**NBBttest** provides the `annotat()` function to annotate genomic features with their corresponding genes, exons, or isoforms:
+
+```r
 data(DDX39_100)
 data(gtfa)
-DDX39_30<-annotat(infile=DDX39_100,mfile=gtfa,type="gene")
+
+DDX39_30 <- annotat(infile = DDX39_100, mfile = gtfa, type = "gene")
 ```
-## Heatmap for differential expression or differential splicing or differential CRISPR screening
 
-nbbttest provides four tools for making heatmaps: **myheatmap**, **myheatmap2**, **pheatmap** and **complexheatmap**. 
+## Heatmaps for Differential Expression, Splicing, or CRISPR Screening
 
-* **`myheatmap`** uses z-score to normalize data and uses heatmap.2 to visualize differential expression of genes or isoforms detected. The myheatmap2 uses n-score to normalize the data and uses heatmap.2 to visualize differential expression of genes or isoforms detected by **mbetattest**.
+`nbbttest()` supports four visualization engines for generating clustered heatmaps: **`myheatmap`**, **`myheatmap2`**, **`pheatmap`**, and **`complexheatmap`**.
 
-![image](https://user-images.githubusercontent.com/14003650/185808658-ccad6681-be28-4f70-ae39-7c5b44fc4693.png)
+### 1. `myheatmap`
+`myheatmap` standardizes expression values using row $z$-scores and renders clustered heatmaps via `heatmap.2` to visualize differentially expressed genes or isoforms detected by `mbetattest()`.
 
-Figure 4. Heatmap made with z-score for differential expressions of pol(A) RNA isoforms between stimulated and no stimulated cells.
+![Figure 4. Heatmap made with z-scores for differential expression of poly(A) RNA isoforms between stimulated and non-stimulated cells.](https://user-images.githubusercontent.com/14003650/185808658-ccad6681-be28-4f70-ae39-7c5b44fc4693.png)
 
-* **`myheatmap2`** uses selection to choose genes or isoforms in the data and then uses n-scale to normalize the selected data. Different from z-score, n-score does not follow standard normal distribution with mean = 0 and variance =1 for all rows but it has the same largest count in all rows and shows multiple colors for numeric difference between two conditions. The myheatmap2 has multiple options to select map color, distance, cluster and x-lab and y-lab angles. It can be able to display multiple datasets in two ways: if multiple datasets have the same row names or features, these datasets are put onto the different columns separated with empty column named with dataset names. If multiple datasets have the same column names of the datasets, 
-then put them on different rows saparated with empty rows named with dataset names or whatever names user specifies.  
+**Figure 4.** Heatmap generated using row $z$-scores showing differential expression of poly(A) RNA isoforms between stimulated (`Jurk.48h`) and non-stimulated (`Jurk.NS`) Jurkat T-cells.
 
-![image](https://user-images.githubusercontent.com/14003650/185811378-9af27083-16ef-4a47-937a-4af62d309caa.png)
+---
 
-Figure 5. Heatmap made with n-score for differential expressions of pol(A) RNA isoforms between stimulated and no stimulated cells.
+### 2. `myheatmap2`
+`myheatmap2` filters selected genes or isoforms and normalizes values using **row $n$-scores**. Unlike $z$-scores (which follow a standard normal distribution with $\text{mean} = 0$ and $\text{variance} = 1$ per row), $n$-scores scale each row to share the same maximum value, highlighting magnitude differences across conditions with multi-color gradients. 
 
-* **`pheatmap`** provides column and/or row annotation for heatmap. Column annotation annotates conditions for samples. Row annotation annotates some groups for genes or informs.
-   
-<img width="1400" height="1400" alt="RNA_seq2_new_AP+HS_Control_NBBttest_pheatmap" src="https://github.com/user-attachments/assets/8ebf1fff-079a-4a60-b95f-74dffae319e3" />
-* **`complexheatmap`** provide more complex column and row annotations for heatmap:
-  <img width="5000" height="6000" alt="atac_seq_isoform_Eiso_miRaPDL1_atacseq_NBBttest_ComplexHeatmap" src="https://github.com/user-attachments/assets/146d694f-9b2b-4772-b6e7-04109d835527" />
+`myheatmap2` also offers flexible options for color palettes, distance metrics, clustering methods, and axis label angles, and can combine multiple datasets in two ways:
+* **Shared features (rows):** Datasets with matching row names are placed side-by-side across columns, separated by blank spacer columns labeled with each dataset's name.
+* **Shared samples (columns):** Datasets with matching column names are stacked vertically across rows, separated by blank spacer rows labeled with custom or dataset names.
 
+![Figure 5. Heatmap made with n-scores for differential expression of poly(A) RNA isoforms between stimulated and non-stimulated cells.](https://user-images.githubusercontent.com/14003650/185811378-9af27083-16ef-4a47-937a-4af62d309caa.png)
 
-## NBBplot
-NBBttest provides NBBplot to display map and expression counts of exons within a specified gene across replicates in two conditions.
-```
+**Figure 5.** Heatmap generated using row $n$-scores showing differential expression of poly(A) RNA isoforms between stimulated (`Jurk.48h`) and non-stimulated (`Jurk.NS`) Jurkat T-cells.
+
+---
+
+### 3. `pheatmap`
+`pheatmap` adds clean color-coded annotation tracks along columns (e.g., experimental conditions such as `AP+HS` vs. `Control`) and/or rows (e.g., `Up` vs. `Down` regulated gene clusters).
+
+<img width="800" alt="RNA_seq2_new_AP+HS_Control_NBBttest_pheatmap" src="https://github.com/user-attachments/assets/8ebf1fff-079a-4a60-b95f-74dffae319e3" />
+
+**Figure 6.** Clustered heatmap generated with `pheatmap` showing 12,823 differentially expressed genes with sample group and direction-of-change annotations.
+
+---
+
+### 4. `complexheatmap`
+`complexheatmap` supports rich, multi-dimensional column and row annotations—such as genomic feature annotations (exon, intron, promoter-TSS), gene biotypes, distance to TSS, and feature length—alongside clustered expression profiles.
+
+<img width="800" alt="atac_seq_isoform_Eiso_miRaPDL1_atacseq_NBBttest_ComplexHeatmap" src="https://github.com/user-attachments/assets/146d694f-9b2b-4772-b6e7-04109d835527" />
+
+**Figure 7.** Multi-panel heatmap generated with `ComplexHeatmap` combining expression profiles with multi-track genomic and sample annotations.
+
+## `NBBplot`: Exon Structure & Expression Visualization
+
+**NBBttest** includes `NBBplot()` to visualize both the exon-level expression profiles across replicates in two conditions and the underlying genomic exon map (in base pairs) for a target gene.
+
+```r
 data(exondata)
 
-NBBplot(res=exondata, gene="H2-DMb1", nci=9, na=3, nb=3, C1="WT", C2="KO")
+NBBplot(res = exondata, gene = "H2-DMb1", nci = 9, na = 3, nb = 3, C1 = "WT", C2 = "KO")
 ```
-![image](https://user-images.githubusercontent.com/14003650/185812883-404f75c2-c07c-4ac0-8496-0af0e1f9ecbd.png)
+
+![Figure 8. Exon-level expression and genomic exon map for H2-DMb1 comparing WT and KO conditions.](https://user-images.githubusercontent.com/14003650/185812883-404f75c2-c07c-4ac0-8496-0af0e1f9ecbd.png)
+
+**Figure 8.** Exon-level expression counts (top) and genomic exon coordinates (bottom) for the *H2-DMb1* gene comparing wild-type (`WT`, blue) and knockout (`KO`, red) replicates.
